@@ -28,7 +28,7 @@ export function Header() {
       <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 md:px-6">
         <Link href="/" className="flex shrink-0 items-center">
           <Image
-            src="/karta-logo.jpg"
+            src="/karta-logo-cropped.jpg"
             alt="Karta Initiative India Foundation"
             width={140}
             height={48}

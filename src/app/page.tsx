@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { Button } from "@/components/Button";
-import { formatDate, getFeaturedPost } from "@/lib/blog";
+import { StudentJourney } from "@/components/StudentJourney";
+import { formatDate, getFeaturedPost, getStoriesPosts } from "@/lib/blog-store";
+
+export const dynamic = "force-dynamic";
 
 const stats = [
   { value: "16", label: "States & Union Territories" },
@@ -24,13 +27,14 @@ const approach = [
   },
 ];
 
-export default function HomePage() {
-  const featuredPost = getFeaturedPost();
+export default async function HomePage() {
+  const featuredPost = await getFeaturedPost();
+  const stories = await getStoriesPosts(3);
 
   return (
     <>
       <section className="relative overflow-hidden bg-karta-light">
-        <div className="absolute inset-0 bg-gradient-to-br from-karta-primary/5 via-transparent to-karta-accent/10" />
+        <div className="absolute inset-0 bg-gradient-to-br from-karta-primary/5 via-transparent to-karta-primary/10" />
         <div className="relative mx-auto max-w-6xl px-4 py-20 md:px-6 md:py-28">
           <p className="mb-4 text-sm font-semibold uppercase tracking-widest text-karta-primary">
             Karta Initiative India Foundation
@@ -88,6 +92,8 @@ export default function HomePage() {
         </div>
       </section>
 
+      <StudentJourney />
+
       <section className="bg-karta-gray py-16 md:py-20">
         <div className="mx-auto max-w-6xl px-4 md:px-6">
           <h2 className="text-center text-3xl font-semibold text-karta-text">
@@ -120,33 +126,83 @@ export default function HomePage() {
               View all posts →
             </Link>
           </div>
-          <article className="mt-10 overflow-hidden rounded-2xl border border-karta-gray bg-white shadow-sm transition-shadow hover:shadow-md">
-            <div className="h-2 bg-gradient-to-r from-karta-primary to-[#e58900]" />
-            <div className="p-8 md:p-10">
-              <span className="rounded-full bg-karta-light px-3 py-1 text-sm font-medium text-karta-primary">
-                {featuredPost.category}
-              </span>
-              <h3 className="mt-4 text-2xl font-semibold text-karta-text">
-                <Link href={`/blog/${featuredPost.slug}`} className="hover:text-karta-primary">
-                  {featuredPost.title}
+          {featuredPost ? (
+            <article className="mt-10 overflow-hidden rounded-2xl border border-karta-gray bg-white shadow-sm transition-shadow hover:shadow-md">
+              <div className="h-2 bg-gradient-to-r from-karta-primary to-karta-primary-dark" />
+              <div className="p-8 md:p-10">
+                <span className="rounded-full bg-karta-light px-3 py-1 text-sm font-medium text-karta-primary">
+                  {featuredPost.category}
+                </span>
+                <h3 className="mt-4 text-2xl font-semibold text-karta-text">
+                  <Link href={`/blog/${featuredPost.slug}`} className="hover:text-karta-primary">
+                    {featuredPost.title}
+                  </Link>
+                </h3>
+                <p className="mt-3 max-w-3xl text-karta-muted">{featuredPost.excerpt}</p>
+                <div className="mt-6 flex flex-wrap items-center gap-4 text-sm text-karta-muted">
+                  <span>{featuredPost.author}</span>
+                  <span>·</span>
+                  <time dateTime={featuredPost.date}>{formatDate(featuredPost.date)}</time>
+                </div>
+                <Link
+                  href={`/blog/${featuredPost.slug}`}
+                  className="mt-6 inline-block text-sm font-semibold text-karta-primary hover:underline"
+                >
+                  Read article →
                 </Link>
-              </h3>
-              <p className="mt-3 max-w-3xl text-karta-muted">{featuredPost.excerpt}</p>
-              <div className="mt-6 flex flex-wrap items-center gap-4 text-sm text-karta-muted">
-                <span>{featuredPost.author}</span>
-                <span>·</span>
-                <time dateTime={featuredPost.date}>{formatDate(featuredPost.date)}</time>
               </div>
-              <Link
-                href={`/blog/${featuredPost.slug}`}
-                className="mt-6 inline-block text-sm font-semibold text-karta-primary hover:underline"
-              >
-                Read article →
-              </Link>
+            </article>
+          ) : (
+            <div className="mt-10 rounded-2xl border border-dashed border-karta-gray bg-white px-8 py-16 text-center text-karta-muted">
+              Blog posts will appear here once the first article is published.
             </div>
-          </article>
+          )}
         </div>
       </section>
+
+      {stories.length > 0 && (
+        <section className="bg-white py-16 md:py-24">
+          <div className="mx-auto max-w-6xl px-4 md:px-6">
+            <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+              <div>
+                <p className="text-sm font-semibold uppercase tracking-[0.3em] text-karta-primary">
+                  Scholar Stories
+                </p>
+                <h2 className="mt-3 text-3xl font-semibold text-karta-text md:text-4xl">
+                  What transformation looks like in real life
+                </h2>
+              </div>
+              <Link
+                href="/blog?category=Stories"
+                className="text-sm font-semibold text-karta-primary hover:underline"
+              >
+                Read more stories →
+              </Link>
+            </div>
+
+            <div className="mt-10 grid gap-6 lg:grid-cols-3">
+              {stories.map((story) => (
+                <article
+                  key={story.slug}
+                  className="rounded-[1.75rem] border border-karta-primary/10 bg-[#fffaf3] p-6"
+                >
+                  <p className="text-sm font-semibold text-karta-primary">{story.category}</p>
+                  <h3 className="mt-3 text-xl font-semibold text-karta-text">
+                    <Link href={`/blog/${story.slug}`}>{story.title}</Link>
+                  </h3>
+                  <p className="mt-3 text-sm leading-7 text-karta-muted">{story.excerpt}</p>
+                  <Link
+                    href={`/blog/${story.slug}`}
+                    className="mt-5 inline-block text-sm font-semibold text-karta-primary hover:underline"
+                  >
+                    Read story →
+                  </Link>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       <section className="py-16 md:py-24">
         <div className="mx-auto max-w-3xl px-4 text-center md:px-6">
@@ -155,10 +211,10 @@ export default function HomePage() {
             To become a part of the Karta Access Program, apply through our application
             page or write to{" "}
             <a
-              href="mailto:karta.access@karta-initiative.org"
+              href="mailto:info@karta-initiative.org"
               className="font-medium text-karta-primary hover:underline"
             >
-              karta.access@karta-initiative.org
+              info@karta-initiative.org
             </a>
           </p>
           <p className="mt-2 text-sm text-karta-muted">

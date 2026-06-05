@@ -13,12 +13,18 @@
   --color-foreground: #1e293b;
   --font-sans: var(--font-inter);
   --font-heading: var(--font-plus-jakarta);
+  --font-editorial: var(--font-cormorant);
+  --font-reading: var(--font-lora);
 }
 
 body {
   background: #ffffff;
   color: #1e293b;
   font-family: var(--font-inter), system-ui, sans-serif;
+}
+
+a {
+  color: inherit;
 }
 
 h1,
@@ -30,4 +36,137 @@ h6 {
   font-family: var(--font-plus-jakarta), system-ui, sans-serif;
   font-weight: 600;
   color: #1e293b;
+}
+
+.markdown-content > * + * {
+  margin-top: 1rem;
+}
+
+.markdown-content h1,
+.markdown-content h2,
+.markdown-content h3 {
+  margin-top: 2rem;
+}
+
+.markdown-content p,
+.markdown-content li,
+.markdown-content blockquote {
+  font-size: 1.0625rem;
+  line-height: 1.9;
+}
+
+.markdown-content ul,
+.markdown-content ol {
+  padding-left: 1.25rem;
+}
+
+.markdown-content ul {
+  list-style: disc;
+}
+
+.markdown-content ol {
+  list-style: decimal;
+}
+
+.markdown-content blockquote {
+  border-left: 4px solid color-mix(in srgb, var(--color-karta-primary) 55%, white);
+  margin: 1.5rem 0;
+  padding-left: 1rem;
+  color: #516176;
+}
+
+.markdown-content a {
+  color: var(--color-karta-primary);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.blog-shell {
+  background:
+    radial-gradient(circle at top left, rgba(253, 154, 0, 0.1), transparent 28%),
+    linear-gradient(180deg, #fffaf3 0%, #ffffff 28%);
+}
+
+.blog-surface {
+  background: linear-gradient(180deg, #fffdf9 0%, #fff8ef 100%);
+  color: #453114;
+}
+
+.blog-kicker {
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: #9b6a19;
+}
+
+.blog-title {
+  font-family: var(--font-editorial), "Times New Roman", serif;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: #20150a;
+}
+
+.blog-copy {
+  color: #5f4a34;
+}
+
+.blog-meta {
+  color: #87684a;
+}
+
+.blog-reading {
+  font-family: var(--font-reading), Georgia, serif;
+  color: #3f2e1d;
+}
+
+.blog-reading > * + * {
+  margin-top: 1.15rem;
+}
+
+.blog-reading h1,
+.blog-reading h2,
+.blog-reading h3,
+.blog-reading h4 {
+  font-family: var(--font-editorial), "Times New Roman", serif;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: 0.015em;
+  color: #1e140b;
+}
+
+.blog-reading h1,
+.blog-reading h2,
+.blog-reading h3 {
+  margin-top: 2.5rem;
+}
+
+.blog-reading p,
+.blog-reading li,
+.blog-reading blockquote {
+  font-size: 1.125rem;
+  line-height: 2;
+}
+
+.blog-reading strong {
+  color: #2a1c10;
+}
+
+.blog-reading ul,
+.blog-reading ol {
+  padding-left: 1.35rem;
+}
+
+.blog-reading blockquote {
+  border-left: 3px solid #d8a44c;
+  margin: 2rem 0;
+  padding: 0.25rem 0 0.25rem 1.25rem;
+  color: #76573a;
+  font-style: italic;
+}
+
+.blog-reading a {
+  color: #a46d15;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
 }

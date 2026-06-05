@@ -1,83 +1,77 @@
+/* eslint-disable @next/next/no-img-element */
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { BlogCard } from "@/components/BlogCard";
 import { Button } from "@/components/Button";
+import { getBaseUrl } from "@/lib/site";
 import {
-  blogPosts,
   formatDate,
   getPostBySlug,
+  getPublishedBlogPosts,
   getRelatedPosts,
-} from "@/lib/blog";
+} from "@/lib/blog-store";
 
 type Props = { params: Promise<{ slug: string }> };
 
+export const dynamic = "force-dynamic";
+
 export async function generateStaticParams() {
-  return blogPosts.map((post) => ({ slug: post.slug }));
+  return (await getPublishedBlogPosts()).map((post) => ({ slug: post.slug }));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const post = getPostBySlug(slug);
+  const post = await getPostBySlug(slug);
   if (!post) return { title: "Post Not Found" };
+  const images = post.galleryImages?.length
+    ? post.galleryImages
+    : post.coverImage
+      ? [post.coverImage]
+      : undefined;
   return {
     title: post.title,
     description: post.excerpt,
+    openGraph: {
+      title: post.title,
+      description: post.excerpt,
+      images,
+    },
   };
 }
 
 export default async function BlogPostPage({ params }: Props) {
   const { slug } = await params;
-  const post = getPostBySlug(slug);
+  const post = await getPostBySlug(slug);
 
   if (!post) notFound();
 
-  const blocks = post.content.split("\n\n").filter(Boolean);
-  const related = getRelatedPosts(slug);
-
-  function renderBlock(block: string) {
-    const lines = block.split("\n");
-    const bullets = lines.filter((line) => line.trim().startsWith("•"));
-    if (bullets.length > 0) {
-      const intro = lines.filter((line) => !line.trim().startsWith("•")).join(" ");
-      return (
-        <div key={block.slice(0, 40)} className="mb-6">
-          {intro ? <p className="mb-3 text-lg leading-relaxed">{intro}</p> : null}
-          <ul className="list-disc space-y-2 pl-6">
-            {bullets.map((item) => (
-              <li key={item} className="leading-relaxed">
-                {item.replace(/^•\s*/, "")}
-              </li>
-            ))}
-          </ul>
-        </div>
-      );
-    }
-    return (
-      <p key={block.slice(0, 40)} className="mb-6 text-lg leading-relaxed">
-        {block}
-      </p>
-    );
-  }
+  const related = await getRelatedPosts(slug);
+  const shareUrl = `${getBaseUrl()}/blog/${post.slug}`;
+  const galleryImages = post.galleryImages?.filter((image) => image !== post.coverImage) ?? [];
 
   return (
-    <article>
-      <header className="bg-karta-primary py-14 text-karta-text md:py-20">
+    <article className="blog-shell">
+      <header className="py-14 md:py-20">
         <div className="mx-auto max-w-3xl px-4 md:px-6">
           <Link
             href="/blog"
-            className="text-sm font-medium opacity-90 hover:underline"
+            className="blog-meta text-sm font-medium hover:underline"
           >
             ← Back to Blog
           </Link>
-          <span className="mt-6 inline-block rounded-full bg-karta-text/10 px-3 py-1 text-sm font-medium">
+          <span className="mt-6 inline-block rounded-full bg-[#fff1da] px-3 py-1 text-sm font-medium text-[#9b6a19]">
             {post.category}
           </span>
-          <h1 className="mt-4 text-3xl font-semibold leading-tight md:text-4xl lg:text-5xl">
+          <h1 className="blog-title mt-4 text-4xl leading-[0.98] md:text-5xl lg:text-[4.25rem]">
             {post.title}
           </h1>
-          <p className="mt-4 text-lg opacity-90">{post.excerpt}</p>
-          <div className="mt-6 flex flex-wrap gap-4 text-sm opacity-85">
+          <p className="blog-copy mt-5 max-w-2xl text-lg leading-8 md:text-xl">
+            {post.excerpt}
+          </p>
+          <div className="blog-meta mt-6 flex flex-wrap gap-4 text-sm">
             <span>By {post.author}</span>
             <span>·</span>
             <time dateTime={post.date}>{formatDate(post.date)}</time>
@@ -88,15 +82,57 @@ export default async function BlogPostPage({ params }: Props) {
       </header>
 
       <div className="mx-auto max-w-3xl px-4 py-12 md:px-6 md:py-16">
-        <div className="max-w-none text-karta-muted">
-          {blocks.map(renderBlock)}
+        {post.coverImage ? (
+          <img
+            src={post.coverImage}
+            alt={post.title}
+            className="mb-10 h-auto w-full rounded-[1.75rem] object-cover shadow-[0_20px_60px_rgba(77,45,14,0.16)]"
+          />
+        ) : null}
+
+        {galleryImages.length > 0 ? (
+          <section className="mb-10">
+            <div className="grid gap-4 sm:grid-cols-2">
+              {galleryImages.map((imageUrl, index) => (
+                <img
+                  key={imageUrl}
+                  src={imageUrl}
+                  alt={`${post.title} image ${index + 2}`}
+                  className="h-full w-full rounded-[1.5rem] object-cover"
+                />
+              ))}
+            </div>
+          </section>
+        ) : null}
+
+        <div className="markdown-content blog-reading max-w-none">
+          <ReactMarkdown remarkPlugins={[remarkGfm]}>{post.content}</ReactMarkdown>
         </div>
 
-        <div className="mt-12 rounded-2xl border border-karta-gray bg-karta-light p-8 text-center">
-          <h2 className="text-xl font-semibold text-karta-text">
+        <div className="mt-12 flex flex-wrap gap-3 border-t border-[#eadbc7] pt-6">
+          <a
+            href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareUrl)}`}
+            target="_blank"
+            rel="noreferrer"
+            className="rounded-full border border-[#d7b27b] bg-white/80 px-4 py-2 text-sm font-semibold text-[#3f2e1d]"
+          >
+            Share on LinkedIn
+          </a>
+          <a
+            href={`https://twitter.com/intent/tweet?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(post.title)}`}
+            target="_blank"
+            rel="noreferrer"
+            className="rounded-full border border-[#d7b27b] bg-white/80 px-4 py-2 text-sm font-semibold text-[#3f2e1d]"
+          >
+            Share on X
+          </a>
+        </div>
+
+        <div className="mt-12 rounded-[1.75rem] border border-[#eadbc7] bg-[#fff9f1] p-8 text-center">
+          <h2 className="blog-title text-3xl">
             Interested in joining Karta?
           </h2>
-          <p className="mt-2 text-karta-muted">
+          <p className="blog-copy mt-2">
             Apply to the Karta Access Program today.
           </p>
           <div className="mt-6">
@@ -106,10 +142,10 @@ export default async function BlogPostPage({ params }: Props) {
       </div>
 
       {related.length > 0 && (
-        <section className="border-t border-karta-gray bg-karta-gray/50 py-16 md:py-20">
+        <section className="border-t border-[#eadbc7] bg-[#fffaf4] py-16 md:py-20">
           <div className="mx-auto max-w-6xl px-4 md:px-6">
-            <h2 className="text-2xl font-semibold text-karta-text">Related articles</h2>
-            <p className="mt-2 text-karta-muted">More from {post.category}</p>
+            <h2 className="blog-title text-4xl">Related articles</h2>
+            <p className="blog-copy mt-2">More from {post.category}</p>
             <div className="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
               {related.map((relatedPost) => (
                 <BlogCard key={relatedPost.slug} post={relatedPost} />

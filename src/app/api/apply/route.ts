@@ -1,49 +1,63 @@
 import { NextResponse } from "next/server";
+import { saveApplication, type ApplicationPayload } from "@/lib/applications";
+import { validateApplicationInput } from "@/lib/application-validation";
+
+type ApplyRouteErrorResponse = {
+  error: string;
+  fieldErrors?: ReturnType<typeof validateApplicationInput> extends
+    | { ok: false; fieldErrors: infer T }
+    | { ok: true }
+    ? T
+    : never;
+};
+
+function jsonError(
+  error: string,
+  status: number,
+  fieldErrors?: ApplyRouteErrorResponse["fieldErrors"]
+) {
+  return NextResponse.json<ApplyRouteErrorResponse>({ error, fieldErrors }, { status });
+}
+
+async function parseApplicationBody(request: Request) {
+  const contentType = request.headers.get("content-type") ?? "";
+
+  if (!contentType.toLowerCase().includes("application/json")) {
+    return {
+      ok: false as const,
+      response: jsonError("Send the application as JSON.", 415),
+    };
+  }
+
+  try {
+    const body = (await request.json()) as Partial<ApplicationPayload>;
+    return { ok: true as const, body };
+  } catch {
+    return {
+      ok: false as const,
+      response: jsonError("The application payload is not valid JSON.", 400),
+    };
+  }
+}
 
 export async function POST(request: Request) {
+  const parsed = await parseApplicationBody(request);
+
+  if (!parsed.ok) {
+    return parsed.response;
+  }
+
   try {
-    const body = await request.json();
+    const validation = validateApplicationInput(parsed.body);
 
-    const required = [
-      "firstName",
-      "lastName",
-      "email",
-      "phone",
-      "dateOfBirth",
-      "gender",
-      "state",
-      "district",
-      "currentClass",
-      "schoolType",
-      "school",
-      "program",
-      "message",
-      "consent",
-    ];
-
-    for (const field of required) {
-      if (!body[field] || String(body[field]).trim() === "") {
-        return NextResponse.json(
-          { error: `Missing required field: ${field}` },
-          { status: 400 }
-        );
-      }
+    if (!validation.ok) {
+      return jsonError(validation.error, 400, validation.fieldErrors);
     }
 
-    if (String(body.message).length < 50) {
-      return NextResponse.json(
-        { error: "Message must be at least 50 characters" },
-        { status: 400 }
-      );
-    }
+    const result = await saveApplication(validation.payload);
 
-    console.log("[Karta Application]", {
-      ...body,
-      submittedAt: new Date().toISOString(),
-    });
-
-    return NextResponse.json({ success: true });
+    return NextResponse.json({ success: true, referenceId: result.referenceId });
   } catch {
-    return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+    return jsonError("We could not store this application right now. Please try again.", 500);
   }
 }

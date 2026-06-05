@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+const currentYear = new Date().getUTCFullYear();
+
 export function Footer() {
   return (
     <footer className="border-t border-karta-primary/30 bg-[#eeeeee]">
@@ -48,16 +50,16 @@ export function Footer() {
             <p className="text-sm text-karta-muted">
               Karta Access Program:{" "}
               <a
-                href="mailto:karta.access@karta-initiative.org"
+                href="mailto:info@karta-initiative.org"
                 className="text-karta-primary hover:underline"
               >
-                karta.access@karta-initiative.org
+                info@karta-initiative.org
               </a>
             </p>
           </div>
         </div>
         <p className="mt-10 border-t border-karta-gray pt-6 text-center text-sm text-karta-muted">
-          © {new Date().getFullYear()} Karta Initiative India Foundation. All rights reserved.
+          © {currentYear} Karta Initiative India Foundation. All rights reserved.
         </p>
       </div>
     </footer>

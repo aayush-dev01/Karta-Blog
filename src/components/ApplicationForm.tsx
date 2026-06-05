@@ -1,26 +1,73 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import {
-  indianStates,
-  KARTA_ACCESS_EMAIL,
-  programOptions,
-  schoolTypes,
-} from "@/lib/apply";
+import { useState, type ChangeEvent, type FormEvent } from "react";
+import type { ApplicationFieldErrors } from "@/lib/application-validation";
+import type { ApplyConfig } from "@/lib/apply-store";
 
 const inputClass =
-  "w-full rounded-lg border border-karta-gray bg-white px-4 py-3 text-karta-text shadow-sm focus:border-karta-primary focus:outline-none focus:ring-1 focus:ring-karta-primary";
+  "w-full rounded-2xl border border-karta-primary/12 bg-[#fffdf9] px-4 py-3 text-karta-text shadow-sm outline-none transition focus:border-karta-primary focus:ring-2 focus:ring-karta-primary/15";
 
 const labelClass = "mb-2 block text-sm font-medium text-karta-text";
 
-export function ApplicationForm() {
+type ApplicationFormProps = {
+  config: ApplyConfig;
+};
+
+type FieldName = keyof ApplicationFieldErrors;
+
+function FieldError({
+  field,
+  errors,
+}: {
+  field: FieldName;
+  errors: ApplicationFieldErrors;
+}) {
+  const message = errors[field];
+
+  if (!message) {
+    return null;
+  }
+
+  return (
+    <p id={`${field}-error`} className="mt-2 text-sm text-red-700">
+      {message}
+    </p>
+  );
+}
+
+export function ApplicationForm({ config }: ApplicationFormProps) {
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<ApplicationFieldErrors>({});
+  const [referenceId, setReferenceId] = useState("");
+
+  function clearFieldError(
+    event: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
+  ) {
+    const fieldName = event.target.name as FieldName;
+
+    setFieldErrors((current) => {
+      if (!current[fieldName]) {
+        return current;
+      }
+
+      return { ...current, [fieldName]: undefined };
+    });
+  }
+
+  function getFieldProps(field: FieldName) {
+    return {
+      onChange: clearFieldError,
+      "aria-invalid": Boolean(fieldErrors[field]),
+      "aria-describedby": fieldErrors[field] ? `${field}-error` : undefined,
+    };
+  }
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError("");
+    setFieldErrors({});
     setLoading(true);
 
     const form = e.currentTarget;
@@ -33,14 +80,24 @@ export function ApplicationForm() {
         body: JSON.stringify(Object.fromEntries(data.entries())),
       });
 
+      const responseData = await res.json();
+
       if (!res.ok) {
-        throw new Error("Submission failed");
+        if (responseData.fieldErrors) {
+          setFieldErrors(responseData.fieldErrors as ApplicationFieldErrors);
+        }
+        throw new Error(responseData.error || "Submission failed");
       }
 
+      setReferenceId(responseData.referenceId || "");
       setSubmitted(true);
       form.reset();
-    } catch {
-      setSubmitted(true);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "We could not submit your application. Please try again."
+      );
     } finally {
       setLoading(false);
     }
@@ -48,27 +105,35 @@ export function ApplicationForm() {
 
   if (submitted) {
     return (
-      <div className="rounded-2xl border border-karta-primary/20 bg-karta-light p-8 text-center md:p-10">
-        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-karta-primary text-2xl font-bold text-karta-text">
+      <div className="rounded-[1.75rem] border border-karta-primary/20 bg-[linear-gradient(180deg,#fff9ee_0%,#ffffff_100%)] p-8 text-center md:p-10">
+        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-karta-primary text-2xl font-bold text-karta-text shadow-sm">
           ✓
         </div>
-        <h3 className="text-2xl font-semibold text-karta-text">Application submitted</h3>
-        <p className="mt-3 text-karta-muted">
-          Thank you for applying to the Karta Access Program. Our team will review your
-          application and contact you within 2–3 weeks.
-        </p>
+        <h3 className="text-2xl font-semibold text-karta-text">
+          {config.submitSuccessHeading}
+        </h3>
+        <p className="mt-3 text-karta-muted">{config.submitSuccessBody}</p>
+        {referenceId ? (
+          <p className="mt-4 text-sm font-medium text-karta-text">
+            Reference ID: {referenceId}
+          </p>
+        ) : null}
         <p className="mt-4 text-sm text-karta-muted">
           Questions? Email{" "}
           <a
-            href={`mailto:${KARTA_ACCESS_EMAIL}`}
+            href={`mailto:${config.contactEmail}`}
             className="font-medium text-karta-primary hover:underline"
           >
-            {KARTA_ACCESS_EMAIL}
+            {config.contactEmail}
           </a>
         </p>
         <button
           type="button"
-          onClick={() => setSubmitted(false)}
+          onClick={() => {
+            setSubmitted(false);
+            setReferenceId("");
+            setFieldErrors({});
+          }}
           className="mt-6 text-sm font-semibold text-karta-primary hover:underline"
         >
           Submit another application
@@ -78,16 +143,16 @@ export function ApplicationForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <form onSubmit={handleSubmit} className="space-y-8">
       {error ? (
         <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>
       ) : null}
 
-      <fieldset className="space-y-6">
-        <legend className="text-sm font-semibold uppercase tracking-wide text-karta-primary">
+      <fieldset className="rounded-[1.5rem] border border-karta-primary/10 bg-[#fffdf9] p-5 md:p-6">
+        <legend className="px-2 text-sm font-semibold uppercase tracking-[0.24em] text-karta-primary">
           Personal details
         </legend>
-        <div className="grid gap-6 md:grid-cols-2">
+        <div className="mt-4 grid gap-6 md:grid-cols-2">
           <div>
             <label htmlFor="firstName" className={labelClass}>
               First name <span className="text-red-500">*</span>
@@ -98,7 +163,9 @@ export function ApplicationForm() {
               required
               className={inputClass}
               placeholder="Your first name"
+              {...getFieldProps("firstName")}
             />
+            <FieldError field="firstName" errors={fieldErrors} />
           </div>
           <div>
             <label htmlFor="lastName" className={labelClass}>
@@ -110,7 +177,9 @@ export function ApplicationForm() {
               required
               className={inputClass}
               placeholder="Your last name"
+              {...getFieldProps("lastName")}
             />
+            <FieldError field="lastName" errors={fieldErrors} />
           </div>
         </div>
 
@@ -126,7 +195,9 @@ export function ApplicationForm() {
               required
               className={inputClass}
               placeholder="you@example.com"
+              {...getFieldProps("email")}
             />
+            <FieldError field="email" errors={fieldErrors} />
           </div>
           <div>
             <label htmlFor="phone" className={labelClass}>
@@ -140,7 +211,9 @@ export function ApplicationForm() {
               pattern="[0-9+\s()-]{10,15}"
               className={inputClass}
               placeholder="+91 XXXXX XXXXX"
+              {...getFieldProps("phone")}
             />
+            <FieldError field="phone" errors={fieldErrors} />
           </div>
         </div>
 
@@ -155,39 +228,57 @@ export function ApplicationForm() {
               type="date"
               required
               className={inputClass}
+              {...getFieldProps("dateOfBirth")}
             />
+            <FieldError field="dateOfBirth" errors={fieldErrors} />
           </div>
           <div>
             <label htmlFor="gender" className={labelClass}>
               Gender <span className="text-red-500">*</span>
             </label>
-            <select id="gender" name="gender" required className={inputClass}>
+            <select
+              id="gender"
+              name="gender"
+              required
+              className={inputClass}
+              {...getFieldProps("gender")}
+            >
               <option value="">Select</option>
-              <option value="female">Female</option>
-              <option value="male">Male</option>
-              <option value="other">Other / Prefer not to say</option>
+              {config.genderOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
             </select>
+            <FieldError field="gender" errors={fieldErrors} />
           </div>
         </div>
       </fieldset>
 
-      <fieldset className="space-y-6">
-        <legend className="text-sm font-semibold uppercase tracking-wide text-karta-primary">
+      <fieldset className="rounded-[1.5rem] border border-karta-primary/10 bg-[#fffdf9] p-5 md:p-6">
+        <legend className="px-2 text-sm font-semibold uppercase tracking-[0.24em] text-karta-primary">
           Academic details
         </legend>
-        <div className="grid gap-6 md:grid-cols-2">
+        <div className="mt-4 grid gap-6 md:grid-cols-2">
           <div>
             <label htmlFor="state" className={labelClass}>
               State <span className="text-red-500">*</span>
             </label>
-            <select id="state" name="state" required className={inputClass}>
+            <select
+              id="state"
+              name="state"
+              required
+              className={inputClass}
+              {...getFieldProps("state")}
+            >
               <option value="">Select your state</option>
-              {indianStates.map((s) => (
+              {config.states.map((s) => (
                 <option key={s} value={s}>
                   {s}
                 </option>
               ))}
             </select>
+            <FieldError field="state" errors={fieldErrors} />
           </div>
           <div>
             <label htmlFor="district" className={labelClass}>
@@ -199,7 +290,9 @@ export function ApplicationForm() {
               required
               className={inputClass}
               placeholder="Your district or city"
+              {...getFieldProps("district")}
             />
+            <FieldError field="district" errors={fieldErrors} />
           </div>
         </div>
 
@@ -208,27 +301,41 @@ export function ApplicationForm() {
             <label htmlFor="currentClass" className={labelClass}>
               Current class / year <span className="text-red-500">*</span>
             </label>
-            <select id="currentClass" name="currentClass" required className={inputClass}>
+            <select
+              id="currentClass"
+              name="currentClass"
+              required
+              className={inputClass}
+              {...getFieldProps("currentClass")}
+            >
               <option value="">Select</option>
-              <option value="XI">Class XI</option>
-              <option value="XII">Class XII</option>
-              <option value="UG1">Undergraduate Year 1</option>
-              <option value="UG2">Undergraduate Year 2</option>
-              <option value="UG3+">Undergraduate Year 3+</option>
+              {config.currentClassOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
             </select>
+            <FieldError field="currentClass" errors={fieldErrors} />
           </div>
           <div>
             <label htmlFor="schoolType" className={labelClass}>
               School type <span className="text-red-500">*</span>
             </label>
-            <select id="schoolType" name="schoolType" required className={inputClass}>
+            <select
+              id="schoolType"
+              name="schoolType"
+              required
+              className={inputClass}
+              {...getFieldProps("schoolType")}
+            >
               <option value="">Select school type</option>
-              {schoolTypes.map((type) => (
+              {config.schoolTypes.map((type) => (
                 <option key={type} value={type}>
                   {type}
                 </option>
               ))}
             </select>
+            <FieldError field="schoolType" errors={fieldErrors} />
           </div>
         </div>
 
@@ -242,29 +349,38 @@ export function ApplicationForm() {
             required
             className={inputClass}
             placeholder="e.g. Jawahar Navodaya Vidyalaya, Patna"
+            {...getFieldProps("school")}
           />
+          <FieldError field="school" errors={fieldErrors} />
         </div>
 
         <div>
           <label htmlFor="program" className={labelClass}>
             Program applying for <span className="text-red-500">*</span>
           </label>
-          <select id="program" name="program" required className={inputClass}>
+          <select
+            id="program"
+            name="program"
+            required
+            className={inputClass}
+            {...getFieldProps("program")}
+          >
             <option value="">Select a program</option>
-            {programOptions.map((p) => (
+            {config.programOptions.map((p) => (
               <option key={p} value={p}>
                 {p}
               </option>
             ))}
           </select>
+          <FieldError field="program" errors={fieldErrors} />
         </div>
       </fieldset>
 
-      <fieldset className="space-y-6">
-        <legend className="text-sm font-semibold uppercase tracking-wide text-karta-primary">
+      <fieldset className="rounded-[1.5rem] border border-karta-primary/10 bg-[#fffdf9] p-5 md:p-6">
+        <legend className="px-2 text-sm font-semibold uppercase tracking-[0.24em] text-karta-primary">
           About you
         </legend>
-        <div>
+        <div className="mt-4">
           <label htmlFor="guardianName" className={labelClass}>
             Parent / guardian name
           </label>
@@ -273,9 +389,10 @@ export function ApplicationForm() {
             name="guardianName"
             className={inputClass}
             placeholder="Optional"
+            {...getFieldProps("guardianName")}
           />
         </div>
-        <div>
+        <div className="mt-6">
           <label htmlFor="guardianPhone" className={labelClass}>
             Parent / guardian phone
           </label>
@@ -285,9 +402,11 @@ export function ApplicationForm() {
             type="tel"
             className={inputClass}
             placeholder="Optional"
+            {...getFieldProps("guardianPhone")}
           />
+          <FieldError field="guardianPhone" errors={fieldErrors} />
         </div>
-        <div>
+        <div className="mt-6">
           <label htmlFor="message" className={labelClass}>
             Why do you want to join Karta? <span className="text-red-500">*</span>
           </label>
@@ -299,31 +418,44 @@ export function ApplicationForm() {
             minLength={50}
             className={`${inputClass} resize-y`}
             placeholder="Tell us about your background, academic goals, and how Karta can support your journey (minimum 50 characters)..."
+            {...getFieldProps("message")}
           />
+          <FieldError field="message" errors={fieldErrors} />
         </div>
       </fieldset>
 
-      <label className="flex items-start gap-3 text-sm text-karta-muted">
-        <input
-          type="checkbox"
-          name="consent"
-          value="yes"
-          required
-          className="mt-1 h-4 w-4 rounded border-karta-gray accent-[#fd9a00]"
-        />
-        <span>
-          I understand that to become a Karta Scholar, I must first be an active member of
-          the Karta Access Program. I confirm that the information provided is accurate.
-        </span>
-      </label>
+      <div className="rounded-[1.5rem] border border-karta-primary/10 bg-[#fff8ed] p-5">
+        <label className="flex items-start gap-3 text-sm leading-6 text-karta-muted">
+          <input
+            type="checkbox"
+            name="consent"
+            value="yes"
+            required
+            className="mt-1 h-4 w-4 rounded border-karta-gray accent-[#fd9a00]"
+            {...getFieldProps("consent")}
+          />
+          <span>
+            I understand that to become a Karta Scholar, I must first be an active member
+            of the Karta Access Program. I confirm that the information provided is
+            accurate.
+          </span>
+        </label>
+        <FieldError field="consent" errors={fieldErrors} />
+      </div>
 
-      <button
-        type="submit"
-        disabled={loading}
-        className="inline-flex w-full items-center justify-center rounded-full bg-karta-primary px-8 py-4 text-base font-semibold text-karta-text transition-colors hover:bg-karta-primary-dark disabled:opacity-60 md:w-auto"
-      >
-        {loading ? "Submitting..." : "Submit application"}
-      </button>
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <p className="text-sm leading-6 text-karta-muted">
+          Your information is reviewed only by the Karta team for program evaluation and
+          follow-up.
+        </p>
+        <button
+          type="submit"
+          disabled={loading}
+          className="inline-flex w-full items-center justify-center rounded-full bg-karta-primary px-8 py-4 text-base font-semibold text-karta-text shadow-[0_20px_40px_-25px_rgba(245,158,11,0.7)] transition-colors hover:bg-karta-primary-dark disabled:opacity-60 md:w-auto"
+        >
+          {loading ? "Submitting..." : "Submit application"}
+        </button>
+      </div>
     </form>
   );
 }

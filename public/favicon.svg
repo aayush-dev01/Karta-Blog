@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a" />
+      <stop offset="100%" stop-color="#1e293b" />
+    </linearGradient>
+    <linearGradient id="star" x1="20%" y1="20%" x2="80%" y2="80%">
+      <stop offset="0%" stop-color="#fff7c2" />
+      <stop offset="45%" stop-color="#f5d76e" />
+      <stop offset="100%" stop-color="#d49a1f" />
+    </linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="1.6" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#bg)" />
+  <g transform="translate(32 32)" filter="url(#glow)">
+    <polygon
+      fill="url(#star)"
+      points="0,-25 4,-4 22,-22 8,-2 26,0 8,2 22,22 4,4 0,25 -4,4 -22,22 -8,2 -26,0 -8,-2 -22,-22 -4,-4"
+    />
+    <circle r="5" fill="#fff8d8" />
+  </g>
+</svg>
