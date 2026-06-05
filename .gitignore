@@ -35,9 +35,7 @@ yarn-error.log*
 
 # vercel
 .vercel
-.local-storage/*
-!.local-storage/.gitkeep
-public/uploads/admin/*
+.vscode/
 
 # typescript
 *.tsbuildinfo

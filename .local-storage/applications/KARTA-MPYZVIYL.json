@@ -1,0 +1,24 @@
+{
+  "id": "KARTA-MPYZVIYL",
+  "status": "submitted",
+  "submittedAt": "2026-06-04T04:27:55.966Z",
+  "adminNotes": "OKAY TESTED",
+  "payload": {
+    "firstName": "Aayush",
+    "lastName": "Patil",
+    "email": "aayush.pc90@gmail.com",
+    "phone": "9321658482",
+    "dateOfBirth": "2007-08-25",
+    "gender": "male",
+    "state": "Maharashtra",
+    "district": "Mumbai",
+    "currentClass": "UG1",
+    "schoolType": "Government School",
+    "school": "IES VNS",
+    "program": "University Scholarship Support",
+    "guardianName": "",
+    "guardianPhone": "",
+    "message": "I want to join Karta because it offers an opportunity to work on meaningful projects while learning from experienced professionals. As a Computer Science student, I am eager to apply my technical skills, collaborate with talented teams, and gain real-world experience in a fast-paced environment. I am particularly excited about Karta's focus on innovation and problem-solving, which aligns with my passion for technology and continuous learning. I believe this internship will help me grow both technically and professionally while allowing me to contribute positively to the organization.",
+    "consent": "yes"
+  }
+}

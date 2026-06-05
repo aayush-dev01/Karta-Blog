@@ -3,6 +3,8 @@ import crypto from "node:crypto";
 export const ADMIN_SESSION_COOKIE = "karta_admin_session";
 export const ADMIN_SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7;
 export const ADMIN_LOGIN_ATTEMPT_COOKIE = "karta_admin_login";
+const DEFAULT_ADMIN_PASSWORD = "E+DEgvGIPhfDSHCAFnZq1IZZoyP3v+bb";
+const DEFAULT_ADMIN_SESSION_SECRET = "dev-session-secret-karta-2026";
 
 type SignedCookiePayload = {
   value: string;
@@ -16,11 +18,11 @@ type LoginAttemptState = {
 };
 
 function getAdminPassword() {
-  return process.env.ADMIN_PASSWORD?.trim() ?? "";
+  return process.env.ADMIN_PASSWORD?.trim() ?? DEFAULT_ADMIN_PASSWORD;
 }
 
 function getSessionSecret() {
-  return process.env.ADMIN_SESSION_SECRET?.trim() ?? "";
+  return process.env.ADMIN_SESSION_SECRET?.trim() ?? DEFAULT_ADMIN_SESSION_SECRET;
 }
 
 function isProduction() {
